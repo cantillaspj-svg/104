@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ENG 104: PRELIM EXAM</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: linear-gradient(135deg, #fce7f3 0%, #e0f2fe 100%);
+        }
+        .glass {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .option-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            background: white;
+        }
+        .option-card:hover:not(.disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(219, 39, 119, 0.1), 0 4px 6px -2px rgba(37, 99, 235, 0.05);
+            border-color: #f472b6;
+        }
+        .correct { 
+            border-color: #10b981 !important; 
+            background-color: #ecfdf5 !important;
+            color: #065f46 !important;
+        }
+        .incorrect { 
+            border-color: #ef4444 !important; 
+            background-color: #fef2f2 !important;
+            color: #991b1b !important;
+        }
+        .disabled { cursor: default; opacity: 0.7; }
+        
+        #progress-fill {
+            background: linear-gradient(90deg, #ec4899 0%, #3b82f6 100%);
+            box-shadow: 0 0 10px rgba(236, 72, 153, 0.3);
+        }
+        
+        .result-gradient {
+            background: linear-gradient(135deg, #db2777 0%, #2563eb 100%);
+        }
+    </style>
+</head>
+<body class="min-h-screen py-6 px-4 flex flex-col items-center">
+    <div id="app" class="w-full max-w-2xl">
+        
+        <!-- START SCREEN -->
+        <div id="start-screen" class="glass rounded-3xl shadow-2xl p-10 text-center">
+            <h1 class="text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-pink-600 to-blue-600 mb-4 uppercase tracking-tight">
+                ENG 104: PRELIM EXAM
+            </h1>
+            <p class="text-gray-600 mb-8 font-medium">Nature of Language & Learning Assessment</p>
+            
+            <div class="max-w-sm mx-auto space-y-4">
+                <div class="text-left mb-1 px-2">
+                    <label class="text-[10px] font-bold text-pink-600 uppercase tracking-widest">Full Name</label>
+                </div>
+                <input type="text" id="student-name-input" placeholder="e.g. Juan Dela Cruz" 
+                    class="w-full px-6 py-4 rounded-2xl border-2 border-pink-100 focus:border-pink-400 focus:outline-none transition-all text-center text-lg font-semibold">
+                <button onclick="startExam()" class="w-full result-gradient text-white py-4 rounded-2xl font-bold shadow-lg hover:scale-[1.02] active:scale-95 transition-all">
+                    Start Examination
+                </button>
+            </div>
+            <p class="mt-6 text-xs text-gray-400 uppercase tracking-widest">60 Items • Passing: 75%</p>
+        </div>
+
+        <!-- EXAM INTERFACE -->
+        <div id="exam-interface" class="hidden">
+            <header class="mb-8 text-center">
+                <div class="flex flex-col items-center">
+                    <h1 class="text-sm font-black text-pink-600 uppercase tracking-[0.2em] mb-1">ENG 104: PRELIM EXAM</h1>
+                    <h2 class="text-2xl font-bold text-gray-800" id="display-student-name"></h2>
+                    <p class="text-gray-500 font-medium tracking-wide uppercase text-[10px] mt-1">Student Examiner</p>
+                </div>
+                
+                <div class="mt-6 bg-white/40 p-1 rounded-full w-full max-w-md mx-auto relative">
+                    <div id="progress-bar" class="w-full bg-white/60 h-3 rounded-full overflow-hidden">
+                        <div id="progress-fill" class="h-full w-0 transition-all duration-500 ease-out"></div>
+                    </div>
+                </div>
+            </header>
+
+            <div id="quiz-content" class="glass rounded-3xl shadow-2xl p-8 md:p-10">
+                <div id="question-container">
+                    <div class="flex justify-between items-center mb-8">
+                        <span id="question-number" class="px-4 py-1.5 bg-pink-100 text-pink-600 rounded-full text-xs font-bold uppercase tracking-widest">
+                            Item 1
+                        </span>
+                        <div class="flex flex-col items-end">
+                            <span id="score-display" class="px-4 py-1.5 bg-blue-100 text-blue-600 rounded-full text-sm font-bold">
+                                Score: 0 / 60
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <h2 id="question-text" class="text-2xl text-gray-800 font-bold leading-tight mb-8">
+                        Preparing your exam...
+                    </h2>
+                    
+                    <div id="options-list" class="grid gap-4"></div>
+                </div>
+
+                <div id="feedback" class="mt-10 hidden p-5 rounded-2xl flex items-center justify-between transition-all duration-300">
+                    <div class="flex items-center space-x-3">
+                        <div id="feedback-icon" class="w-8 h-8 rounded-full flex items-center justify-center"></div>
+                        <p id="feedback-text" class="text-sm font-bold uppercase tracking-wide"></p>
+                    </div>
+                    <div class="w-4 h-4 border-2 border-pink-400 border-t-transparent animate-spin rounded-full"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RESULTS SCREEN -->
+        <div id="results-screen" class="hidden glass rounded-3xl shadow-2xl p-12 text-center">
+            <div class="w-24 h-24 result-gradient rounded-full mx-auto flex items-center justify-center shadow-lg mb-6">
+                <svg class="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+            </div>
+            
+            <h2 class="text-lg font-bold text-pink-600 uppercase tracking-widest mb-2">ENG 104: PRELIM EXAM</h2>
+            <h3 class="text-3xl font-black text-gray-800 mb-1">Exam Complete</h3>
+            <p class="text-blue-600 font-bold text-xl mb-6" id="result-name"></p>
+            
+            <div class="bg-white/50 rounded-2xl p-6 mb-8 inline-block border border-white/50">
+                <div class="text-sm text-gray-500 uppercase font-bold tracking-widest mb-1">Final Score</div>
+                <div class="text-6xl font-black bg-clip-text text-transparent bg-gradient-to-r from-pink-500 to-blue-500" id="final-score">
+                    0/60
+                </div>
+            </div>
+            
+            <p class="text-lg font-medium text-gray-700 mb-10 px-4" id="result-message"></p>
+            
+            <div class="flex flex-col space-y-4 items-center">
+                <a id="submit-form-btn" target="_blank" class="w-full max-w-xs bg-emerald-600 text-white px-10 py-4 rounded-2xl font-bold shadow-lg hover:bg-emerald-700 hover:scale-105 active:scale-95 transition-all flex items-center justify-center space-x-2">
+                    <span>Submit Score to Portal</span>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                </a>
+                
+                <button onclick="location.reload()" class="text-gray-400 hover:text-gray-600 font-semibold text-sm transition-all underline decoration-dotted">
+                    Retake Exam
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const rawQuestions = [
+            { q: "What is defined as the process of exchanging messages and creating meaning?", a: ["Language", "Learning", "Acquisition", "Feedback"], correctText: "Language" },
+            { q: "According to the materials, language is intertwined with what?", a: ["Technology", "Human biology", "Geology", "Mathematics"], correctText: "Human biology" },
+            { q: "Which characteristic states that language is used to interact with others?", a: ["Creative tool", "Biological tool", "Social tool", "Rule-governed tool"], correctText: "Social tool" },
+            { q: "The relationship between language sounds and their meaning is described as:", a: ["Logical", "Direct", "Arbitrary and dual", "Fixed"], correctText: "Arbitrary and dual" },
+            { q: "Which term refers to 'picking up' a language subconsciously?", a: ["Language Learning", "Language Acquisition", "Formal Education", "Syntax"], correctText: "Language Acquisition" },
+            { q: "In language acquisition, what kind of knowledge is developed?", a: ["Explicit Knowledge", "Implicit Knowledge", "Conscious Knowledge", "Academic Knowledge"], correctText: "Implicit Knowledge" },
+            { q: "Which process involves 'knowing about' a language formally?", a: ["Acquisition", "Learning", "Habituation", "Immersion"], correctText: "Learning" },
+            { q: "Which of the following describes the nature of learning?", a: ["It is a temporary state", "It is a process that changes behavior", "It only happens in schools", "It is finished by adulthood"], correctText: "It is a process that changes behavior" },
+            { q: "Learning is a continuous process that goes from:", a: ["Birth to 18", "Womb to tomb", "School to career", "Infancy to adolescence"], correctText: "Womb to tomb" },
+            { q: "Which principle by Dumont et al. states that learning is inherently social?", a: ["Learners at the center", "Building horizontal connections", "Social nature of learning", "Recognizing individual difference"], correctText: "Social nature of learning" },
+            { q: "What system utilizes symbols to convey meaning and is rule-governed?", a: ["Learning", "Language", "Memory", "Biology"], correctText: "Language" },
+            { q: "Which component of language refers to the rules for sentence structure?", a: ["Semantics", "Phonemes", "Syntax", "Morphemes"], correctText: "Syntax" },
+            { q: "What term describes the meaning of words in a particular language?", a: ["Syntax", "Semantics", "Grammar", "Phonetics"], correctText: "Semantics" },
+            { q: "Approximately how many languages are spoken worldwide?", a: ["1,000", "5,000", "7,000", "10,000"], correctText: "7,000" },
+            { q: "The most basic, meaningful units of sound in a language are called:", a: ["Letters", "Phonemes", "Syllables", "Morphemes"], correctText: "Phonemes" },
+            { q: "There are over ______ recognizable sounds in human speech.", a: ["100", "400", "800", "2,000"], correctText: "800" },
+            { q: "In the Korean alphabet (Hangeul), shapes of letters like 'n' or 'm' resemble:", a: ["Nature", "Physical structures used to pronounce them", "Chinese characters", "Ancient tools"], correctText: "Physical structures used to pronounce them" },
+            { q: "Who argued that humans learn language through operant conditioning?", a: ["Noam Chomsky", "B.F. Skinner", "Edward Hall", "Dumont"], correctText: "B.F. Skinner" },
+            { q: "Radical behaviorism claims we learn skills through:", a: ["Innate ability", "Experience", "Genetics", "The LAD"], correctText: "Experience" },
+            { q: "What determines if a behavior is repeated or suppressed in Operant Conditioning?", a: ["Internal desire", "The consequences that follow", "Biology", "Subconscious drives"], correctText: "The consequences that follow" },
+            { q: "Skinner believed children acquire vocabulary through selective:", a: ["Imitation", "Reinforcement or reward", "Logic", "Grammar drills"], correctText: "Reinforcement or reward" },
+            { q: "Who introduced the model of Nativism for language acquisition?", a: ["B.F. Skinner", "Edward T. Hall", "Noam Chomsky", "Wernicke"], correctText: "Noam Chomsky" },
+            { q: "What does LAD stand for in Chomsky's theory?", a: ["Language Analysis Device", "Language Acquisition Device", "Linguistic Access Department", "Latent Ability Developer"], correctText: "Language Acquisition Device" },
+            { q: "Which part of the brain is responsible for language production?", a: ["Wernicke's area", "Occipital lobe", "Broca's area", "Cerebellum"], correctText: "Broca's area" },
+            { q: "Which brain area is responsible for language comprehension?", a: ["Broca's area", "Motor cortex", "Wernicke's area", "Hypothalamus"], correctText: "Wernicke's area" },
+            { q: "Language is typically stored and controlled by which hemisphere for 90% of people?", a: ["Right", "Left", "Both equally", "Occipital"], correctText: "Left" },
+            { q: "One evidence for Chomsky's theory is that children learn language in a similar:", a: ["Classroom", "Developmental sequence", "Rate of speed", "Style of accent"], correctText: "Developmental sequence" },
+            { q: "Communicative competence is the ability to communicate effectively in:", a: ["Grammar tests", "Particular cultural environments", "Written scripts only", "Silent gestures"], correctText: "Particular cultural environments" },
+            { q: "Who categorized cultures into Low-context and High-context divisions?", a: ["Chomsky", "Edward T. Hall", "Skinner", "Dumont"], correctText: "Edward T. Hall" },
+            { q: "Low-context cultures emphasize:", a: ["Trust and relationships", "Indirect meaning", "Individualistic values and facts", "Contextual cues"], correctText: "Individualistic values and facts" },
+            { q: "In high-context cultures, people rely heavily on:", a: ["Explicit words", "Contextual cues and non-verbal cues", "Dictionaries", "Written contracts"], correctText: "Contextual cues and non-verbal cues" },
+            { q: "Which culture type values directness and logical thinking?", a: ["High-context", "Low-context", "Collectivist", "Interdependent"], correctText: "Low-context" },
+            { q: "Which of these is NOT a principle of learning by Dumont?", a: ["Learners at the center", "Formal teaching only", "Emotions are integral", "Stretching all students"], correctText: "Formal teaching only" },
+            { q: "Honorifics in Korean relate to:", a: ["Tense", "Relationships/Social status", "Location", "Weather"], correctText: "Relationships/Social status" },
+            { q: "Referent honorifics relate to:", a: ["The speaker", "The listener", "The person being spoken about", "The object"], correctText: "The person being spoken about" },
+            { q: "Addressee honorifics relate to:", a: ["The speaker's relationship to the listener", "The speaker's age", "The third person", "The location"], correctText: "The speaker's relationship to the listener" },
+            { q: "Why do English speakers find Korean/Japanese difficult?", a: ["They lack phonemes", "They have no reference for marking social relationships linguistically", "They use Latin alphabet", "They have no grammar"], correctText: "They have no reference for marking social relationships linguistically" },
+            { q: "Language is considered a part of:", a: ["Math", "Culture", "Geography", "Only biology"], correctText: "Culture" },
+            { q: "In Language Learning, formal teaching:", a: ["Does not help", "Helps", "Is impossible", "Is subconscious"], correctText: "Helps" },
+            { q: "Implicit knowledge is associated with:", a: ["Learning", "Acquisition", "Reading", "Translation"], correctText: "Acquisition" },
+            { q: "Explicit knowledge is associated with:", a: ["Learning", "Acquisition", "Imitation", "Cooing"], correctText: "Learning" },
+            { q: "Which model argues capacity for speech is inborn?", a: ["Behaviorism", "Nativism", "Sociolinguistics", "Contextualism"], correctText: "Nativism" },
+            { q: "One criticism of Skinner's theory is it cannot explain:", a: ["Imitation", "Errors children make (overgeneralization)", "Vocabulary growth", "Response to rewards"], correctText: "Errors children make (overgeneralization)" },
+            { q: "In low-context cultures, what helps communicate meaning most?", a: ["Environment", "Body language", "Specific words", "Silence"], correctText: "Specific words" },
+            { q: "High-context cultures emphasize:", a: ["Individualism", "Collectivist values", "Direct confrontation", "Facts over trust"], correctText: "Collectivist values" },
+            { q: "Language rules allow humans to be:", a: ["Rigid", "Creative", "Bored", "Silent"], correctText: "Creative" },
+            { q: "Which is a 'conscious' process?", a: ["Acquisition", "Learning", "Breathing", "Dreaming"], correctText: "Learning" },
+            { q: "Learning helps an individual to adjust and ______ in situations.", a: ["Fail", "Adopt/Adapt", "Ignore", "Sleep"], correctText: "Adopt/Adapt" },
+            { q: "Recognition of individual difference is a principle of:", a: ["Biology", "Learning", "Syntax", "Phonology"], correctText: "Learning" },
+            { q: "Assessment for learning should be:", a: ["Ignored", "Frequent/Integral", "Only at the end", "Punitive"], correctText: "Frequent/Integral" },
+            { q: "A language is described as 'flexible and ______'.", a: ["Limited", "Boundless", "Static", "Unchanging"], correctText: "Boundless" },
+            { q: "Grammar is a system of rules explaining how to combine:", a: ["Sounds only", "Words to convey meaning", "Letters into shapes", "People"], correctText: "Words to convey meaning" },
+            { q: "No language is ______ to another.", a: ["Similar", "Superior", "Related", "Different"], correctText: "Superior" },
+            { q: "Phonemes combine to form:", a: ["Paragraphs", "Words", "Essays", "Syntax"], correctText: "Words" },
+            { q: "Which culture type rarely communicates direct meaning?", a: ["Low-context", "High-context", "Scientific", "Western"], correctText: "High-context" },
+            { q: "Syntax is responsible for:", a: ["Word meaning", "Sentence structure", "Pronunciation", "Spelling"], correctText: "Sentence structure" },
+            { q: "Skinner's theory is often called:", a: ["Nativism", "Radical Behaviorism", "Humanism", "Cognitivism"], correctText: "Radical Behaviorism" },
+            { q: "The LAD allows children to extract rules from:", a: ["Dictionaries", "Hearing language spoken", "Formal school", "Genetic memory"], correctText: "Hearing language spoken" },
+            { q: "Which area is near the auditory cortex?", a: ["Broca's", "Wernicke's", "Frontal lobe", "Visual cortex"], correctText: "Wernicke's" },
+            { q: "The social nature of learning implies learning happens through:", a: ["Isolation", "Interaction/Collaboration", "Books only", "Silence"], correctText: "Interaction/Collaboration" }
+        ];
+
+        let studentName = "";
+        let currentQuestion = 0;
+        let score = 0;
+        let canAnswer = true;
+        let nextTimeout = null;
+
+        const qText = document.getElementById('question-text');
+        const optionsList = document.getElementById('options-list');
+        const qNum = document.getElementById('question-number');
+        const scoreDisp = document.getElementById('score-display');
+        const feedback = document.getElementById('feedback');
+        const feedbackText = document.getElementById('feedback-text');
+        const feedbackIcon = document.getElementById('feedback-icon');
+        const progressFill = document.getElementById('progress-fill');
+
+        function startExam() {
+            const input = document.getElementById('student-name-input');
+            if (!input.value.trim()) {
+                input.classList.add('border-rose-400');
+                input.focus();
+                return;
+            }
+            studentName = input.value.trim();
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('exam-interface').classList.remove('hidden');
+            document.getElementById('display-student-name').innerText = studentName;
+            loadQuestion();
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function loadQuestion() {
+            canAnswer = true;
+            feedback.classList.add('hidden');
+            const qData = rawQuestions[currentQuestion];
+            const shuffledChoices = shuffleArray([...qData.a]);
+            
+            qNum.innerText = `Item ${currentQuestion + 1}`;
+            qText.innerText = qData.q;
+            optionsList.innerHTML = '';
+            
+            shuffledChoices.forEach((optText) => {
+                const btn = document.createElement('button');
+                btn.className = "option-card w-full text-left p-5 border-2 border-gray-100 rounded-2xl font-semibold text-gray-700 shadow-sm";
+                btn.innerText = optText;
+                btn.onclick = () => selectOption(optText, btn, qData.correctText);
+                optionsList.appendChild(btn);
+            });
+
+            progressFill.style.width = `${((currentQuestion) / rawQuestions.length) * 100}%`;
+        }
+
+        function selectOption(selectedText, selectedBtn, correctText) {
+            if (!canAnswer) return;
+            canAnswer = false;
+
+            const buttons = optionsList.getElementsByTagName('button');
+
+            for (let btn of buttons) {
+                btn.classList.add('disabled');
+                if (btn.innerText === correctText) {
+                    btn.classList.add('correct');
+                }
+            }
+
+            if (selectedText === correctText) {
+                score++;
+                selectedBtn.classList.add('correct');
+                feedbackText.innerText = "Fantastic! Correct.";
+                feedbackIcon.innerHTML = '✅';
+                feedback.className = "mt-10 p-5 rounded-2xl flex items-center justify-between bg-emerald-50 border border-emerald-200 text-emerald-700";
+            } else {
+                selectedBtn.classList.add('incorrect');
+                feedbackText.innerText = "Keep going! Not quite.";
+                feedbackIcon.innerHTML = '❌';
+                feedback.className = "mt-10 p-5 rounded-2xl flex items-center justify-between bg-rose-50 border border-rose-200 text-rose-700";
+            }
+
+            scoreDisp.innerText = `Score: ${score} / 60`;
+            feedback.classList.remove('hidden');
+            
+            nextTimeout = setTimeout(() => {
+                currentQuestion++;
+                if (currentQuestion < rawQuestions.length) {
+                    loadQuestion();
+                } else {
+                    showResults();
+                }
+            }, 1000);
+        }
+
+        function showResults() {
+            document.getElementById('exam-interface').classList.add('hidden');
+            const resultsScreen = document.getElementById('results-screen');
+            resultsScreen.classList.remove('hidden');
+            
+            document.getElementById('result-name').innerText = studentName;
+            const finalScore = document.getElementById('final-score');
+            const scoreString = `${score}/60`;
+            finalScore.innerText = scoreString;
+            
+            // Generate pre-filled Google Form link
+            const baseUrl = "https://docs.google.com/forms/d/e/1FAIpQLSc-kL0wkw5izJq6tCG1jik9LA4B79hCA7FyGPw3cgSwXlHRGg/viewform";
+            const entryName = "entry.289866730";
+            const entryScore = "entry.357932212";
+            
+            const fullLink = `${baseUrl}?usp=pp_url&${entryName}=${encodeURIComponent(studentName)}&${entryScore}=${encodeURIComponent(scoreString)}`;
+            
+            const submitBtn = document.getElementById('submit-form-btn');
+            submitBtn.href = fullLink;
+            
+            const percentage = (score / rawQuestions.length) * 100;
+            const msg = document.getElementById('result-message');
+            
+            if (percentage >= 90) msg.innerText = "Brilliant! You have a profound grasp of language and learning concepts.";
+            else if (percentage >= 75) msg.innerText = "Impressive work! You've successfully internalized the core principles.";
+            else if (percentage >= 50) msg.innerText = "Good effort! A quick review of high/low context cultures would be beneficial.";
+            else msg.innerText = "Don't be discouraged! Take another look at the Skinner vs. Chomsky sections and try again.";
+        }
+    </script>
+</body>
+</html>
